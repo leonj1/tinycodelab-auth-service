@@ -1,0 +1,37 @@
+=== Session 20260122-124500 ===
+Workflow: architect
+Task: Replace postgres db dependency with convex database. Create integration test that MUST use local convex db. No mocking allowed.
+Status: Initialized
+Context: Explored project structure
+
+Tech Stack:
+- TypeScript + Hono (web framework)
+- PostgreSQL + Drizzle ORM (current db)
+- Arctic (OAuth), Jose (JWE), Zod (validation)
+- ESM modules, tsx for dev
+
+Project Structure:
+- src/lib/db/ - Database layer (schema, client, users)
+- src/lib/session/ - Session management
+- src/lib/auth/ - Auth providers
+- src/lib/claude/ - Claude OAuth integration
+- src/routes/ - API routes (github, vercel, claude, auth)
+- sql/ - Flyway migrations (empty)
+
+Database Tables:
+- users - User profiles + primary OAuth
+- accounts - Additional linked accounts
+- keys - API keys for services
+- claudeSubscriptions - Claude OAuth subs
+- administrators - Site admins
+
+Key Files for Migration:
+- src/lib/db/schema.ts - Drizzle schema (257 lines)
+- src/lib/db/client.ts - Postgres connection
+- src/lib/db/users.ts - User CRUD operations
+- drizzle.config.ts - Drizzle config
+
+No existing tests found.
+
+Next: Invoking architect agent
+---

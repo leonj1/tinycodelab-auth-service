@@ -1,9 +1,6 @@
 import type { Session } from './types.js'
-import { SESSION_COOKIE_NAME } from './constants.js'
-import { encryptJWE } from '../jwe/index.js'
 import { upsertUser, isAdministrator } from '../db/users.js'
 import { encrypt } from '../crypto.js'
-import ms from 'ms'
 
 interface GitHubUser {
   login: string
@@ -77,19 +74,4 @@ export async function createGitHubSession(accessToken: string, scope?: string): 
 
   console.log('Created GitHub session with internal user ID:', session.user.id)
   return session
-}
-
-const COOKIE_TTL = ms('1y')
-
-export function buildSessionCookie(value: string, clear = false): string {
-  if (clear) {
-    return `${SESSION_COOKIE_NAME}=; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT; HttpOnly; ${process.env.NODE_ENV === 'production' ? 'Secure; ' : ''}SameSite=Lax`
-  }
-
-  const expires = new Date(Date.now() + COOKIE_TTL).toUTCString()
-  return `${SESSION_COOKIE_NAME}=${value}; Path=/; Max-Age=${COOKIE_TTL / 1000}; Expires=${expires}; HttpOnly; ${process.env.NODE_ENV === 'production' ? 'Secure; ' : ''}SameSite=Lax`
-}
-
-export async function encryptSession(session: Session): Promise<string> {
-  return encryptJWE(session, '1y')
 }

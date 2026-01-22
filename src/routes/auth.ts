@@ -9,7 +9,6 @@ import {
   Tokens,
   Session,
 } from '../lib/session/index.js'
-import { encryptSession as encryptGitHubSession, buildSessionCookie as buildGitHubSessionCookie } from '../lib/session/create-github.js'
 import { getOAuthToken } from '../lib/session/get-oauth-token.js'
 import { isAdministrator } from '../lib/db/users.js'
 import { isRelativeUrl } from '../lib/utils/index.js'
@@ -100,13 +99,8 @@ auth.get('/info', async (c) => {
 
   // Set updated session cookie
   if (session) {
-    if (session.authProvider === 'github') {
-      const sessionValue = await encryptGitHubSession(session)
-      c.header('Set-Cookie', buildGitHubSessionCookie(sessionValue))
-    } else {
-      const sessionValue = await encryptSession(session)
-      c.header('Set-Cookie', buildSessionCookie(sessionValue))
-    }
+    const sessionValue = await encryptSession(session)
+    c.header('Set-Cookie', buildSessionCookie(sessionValue))
   }
 
   return c.json(data)

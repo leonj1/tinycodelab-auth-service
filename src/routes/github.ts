@@ -7,7 +7,7 @@ import { users, accounts, keys } from '../lib/db/schema.js'
 import { eq, and } from 'drizzle-orm'
 import { isRelativeUrl } from '../lib/utils/index.js'
 import { getSessionFromCookie, SESSION_COOKIE_NAME } from '../lib/session/index.js'
-import { createGitHubSession, encryptSession, buildSessionCookie } from '../lib/session/create-github.js'
+import { createGitHubSession, encryptSession, buildSessionCookie } from '../lib/session/index.js'
 import { encrypt } from '../lib/crypto.js'
 
 const github = new Hono()

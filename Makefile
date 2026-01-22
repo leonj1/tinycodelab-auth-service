@@ -1,4 +1,8 @@
-.PHONY: test test-build test-watch
+.PHONY: build test test-build test-watch
+
+# Build production Docker image
+build:
+	docker build -t auth-service .
 
 # Build and run tests in Docker
 test:
