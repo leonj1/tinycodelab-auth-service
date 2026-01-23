@@ -18,7 +18,7 @@
   },
   "dependencies": {
     "@hono/node-server": "^1.13.0",
-    "@tinycodelab/contracts": "file:../tinycodelab-contracts",
+    "@tinycodelab/contracts": "github:leonj1/tinycodelab-contracts#v1.0.1",
     "arctic": "^3.7.0",
     "convex": "^1.17.0",
     "drizzle-orm": "^0.36.4",
