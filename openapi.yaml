@@ -1,0 +1,358 @@
+openapi: 3.0.3
+info:
+  title: TinyCodeLab Auth Service
+  version: 1.0.0
+  description: Authentication service supporting GitHub OAuth and Claude OAuth integration
+servers:
+  - url: http://localhost:3001
+    description: Local development
+paths:
+  /health:
+    get:
+      summary: Health check endpoint
+      operationId: getHealth
+      tags:
+        - Health
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+                  service:
+                    type: string
+                    example: auth
+                required:
+                  - status
+                  - service
+  /api/auth/signout:
+    get:
+      summary: Sign out user
+      operationId: signOut
+      tags:
+        - Authentication
+      parameters:
+        - name: next
+          in: query
+          schema:
+            type: string
+          description: Redirect URL after sign out
+      responses:
+        '200':
+          description: Sign out successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  url:
+                    type: string
+                    description: Redirect URL
+                required:
+                  - url
+  /api/auth/info:
+    get:
+      summary: Get current session info
+      operationId: getSessionInfo
+      tags:
+        - Authentication
+      responses:
+        '200':
+          description: Session information
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user:
+                    type: object
+                    nullable: true
+                    properties:
+                      id:
+                        type: string
+                      username:
+                        type: string
+                      email:
+                        type: string
+                      siteAdmin:
+                        type: boolean
+                  authProvider:
+                    type: string
+                    enum: [github, vercel]
+  /api/auth/signin/github:
+    get:
+      summary: Initiate GitHub OAuth sign-in or connection
+      operationId: initiateGitHubOAuth
+      tags:
+        - GitHub OAuth
+      parameters:
+        - name: next
+          in: query
+          schema:
+            type: string
+          description: Redirect URL after OAuth completion
+      responses:
+        '302':
+          description: Redirect to GitHub OAuth
+  /api/auth/github/callback:
+    get:
+      summary: GitHub OAuth callback
+      operationId: handleGitHubCallback
+      tags:
+        - GitHub OAuth
+      parameters:
+        - name: code
+          in: query
+          required: true
+          schema:
+            type: string
+          description: OAuth authorization code
+        - name: state
+          in: query
+          required: true
+          schema:
+            type: string
+          description: OAuth state parameter
+      responses:
+        '302':
+          description: Redirect after successful authentication
+        '400':
+          description: Invalid OAuth state or failed to exchange code
+        '500':
+          description: OAuth not configured or internal error
+  /api/auth/github/status:
+    get:
+      summary: Check GitHub connection status
+      operationId: getGitHubStatus
+      tags:
+        - GitHub OAuth
+      responses:
+        '200':
+          description: GitHub connection status
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  connected:
+                    type: boolean
+                  username:
+                    type: string
+                  connectedAt:
+                    type: string
+                    format: date-time
+                required:
+                  - connected
+        '500':
+          description: Failed to check status
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/auth/github/disconnect:
+    post:
+      summary: Disconnect GitHub account
+      operationId: disconnectGitHub
+      tags:
+        - GitHub OAuth
+      responses:
+        '200':
+          description: Successfully disconnected
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                required:
+                  - success
+        '400':
+          description: Cannot disconnect primary authentication method
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Failed to disconnect
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/auth/claude/connect:
+    post:
+      summary: Initiate Claude OAuth connection
+      operationId: initiateClaudeOAuth
+      tags:
+        - Claude OAuth
+      parameters:
+        - name: next
+          in: query
+          schema:
+            type: string
+          description: Redirect URL after OAuth completion
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                authType:
+                  type: string
+                  description: Claude authentication type
+      responses:
+        '200':
+          description: OAuth URL generated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  url:
+                    type: string
+                    description: Claude OAuth authorization URL
+                required:
+                  - url
+        '401':
+          description: Unauthorized
+        '500':
+          description: OAuth not configured or failed to start
+  /api/auth/claude/callback:
+    get:
+      summary: Claude OAuth callback (query params)
+      operationId: handleClaudeCallbackGet
+      tags:
+        - Claude OAuth
+      parameters:
+        - name: code
+          in: query
+          required: true
+          schema:
+            type: string
+          description: OAuth authorization code
+        - name: state
+          in: query
+          required: true
+          schema:
+            type: string
+          description: OAuth state parameter
+      responses:
+        '302':
+          description: Redirect after successful connection
+        '400':
+          description: Invalid OAuth state
+        '401':
+          description: Unauthorized
+        '500':
+          description: OAuth not configured
+    post:
+      summary: Claude OAuth callback (JSON body)
+      operationId: handleClaudeCallbackPost
+      tags:
+        - Claude OAuth
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                code:
+                  type: string
+                state:
+                  type: string
+                callbackUrl:
+                  type: string
+                  description: Full callback URL with code and state params
+      responses:
+        '200':
+          description: OAuth completed successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  redirectTo:
+                    type: string
+                    nullable: true
+                required:
+                  - success
+        '400':
+          description: Invalid OAuth response
+        '401':
+          description: Unauthorized
+        '500':
+          description: OAuth not configured
+  /api/auth/claude/status:
+    get:
+      summary: Check Claude subscription status
+      operationId: getClaudeStatus
+      tags:
+        - Claude OAuth
+      responses:
+        '200':
+          description: Claude subscription status
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  connected:
+                    type: boolean
+                  planType:
+                    type: string
+                    nullable: true
+                  expiresAt:
+                    type: string
+                    format: date-time
+                    nullable: true
+                required:
+                  - connected
+  /api/auth/claude/disconnect:
+    delete:
+      summary: Disconnect Claude subscription
+      operationId: disconnectClaude
+      tags:
+        - Claude OAuth
+      responses:
+        '200':
+          description: Disconnect result
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  error:
+                    type: string
+                required:
+                  - success
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+components:
+  schemas:
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
